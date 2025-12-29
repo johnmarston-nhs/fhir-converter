@@ -1,9 +1,11 @@
 from dataclasses import dataclass
 from os import PathLike
+from re import sub as re_sub
 from typing import IO, Any, Callable, Dict, List, Optional, Union
 
+from ast import literal_eval
 from lxml import etree
-from pyjson5 import loads as json_loads
+from json import JSONDecodeError, loads as json_loads
 from typing_extensions import TypeAlias
 
 from fhir_converter.utils import (
@@ -104,6 +106,46 @@ def _remove_empty_json(obj: Any) -> Any:
     return obj
 
 
+def _normalize_json_input(text: str) -> str:
+    """Normalize a JSON-ish string to standard JSON.
+
+    Supports a small subset of JSON5 features used by this project,
+    specifically:
+
+    - leading and trailing whitespace around the whole document
+    - a single trailing comma before a closing ``}`` or ``]``
+    - single-quoted strings when double quotes are not present
+    """
+
+    text = text.strip()
+    if not text:
+        return text
+
+    # Remove trailing commas before closing object/array
+    text = re_sub(r",(\s*[}\]])", r"\1", text)
+
+    # Simple support for single-quoted strings in documents that don't
+    # otherwise use double quotes.
+    if '"' not in text and "'" in text:
+        text = text.replace("'", '"')
+
+    return text
+
+
+def _to_python_literal(text: str) -> str:
+    """Best-effort conversion from JSON-like to Python literal syntax.
+
+    Converts JSON's ``true``, ``false`` and ``null`` tokens to their
+    Python equivalents so that ``ast.literal_eval`` can be used as a
+    fallback parser when ``json.loads`` fails.
+    """
+
+    text = re_sub(r"(?<![A-Za-z0-9_])true(?![A-Za-z0-9_])", "True", text)
+    text = re_sub(r"(?<![A-Za-z0-9_])false(?![A-Za-z0-9_])", "False", text)
+    text = re_sub(r"(?<![A-Za-z0-9_])null(?![A-Za-z0-9_])", "None", text)
+    return text
+
+
 def parse_json(
     json_in: JsonDataIn, encoding: str = "utf-8", ignore_empty_fields: bool = True
 ) -> Any:
@@ -119,8 +161,21 @@ def parse_json(
     Returns:
         Any: the decoded output
     """
-    json = json_loads(read_text(json_in, encoding))
-    return _remove_empty_json(json) if ignore_empty_fields else json
+    raw = read_text(json_in, encoding)
+    normalized = _normalize_json_input(raw)
+
+    try:
+        json_obj = json_loads(normalized)
+    except JSONDecodeError as e:
+        # Fall back to Python literal evaluation for slightly more
+        # permissive parsing when standard JSON decoding fails.
+        try:
+            json_obj = literal_eval(_to_python_literal(normalized))
+        except Exception:
+            # Preserve the original JSONDecodeError for callers and tests.
+            raise e
+
+    return _remove_empty_json(json_obj) if ignore_empty_fields else json_obj
 
 
 def _get_xml_element_name(element: XmlElement) -> str:

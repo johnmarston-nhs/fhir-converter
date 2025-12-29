@@ -19,12 +19,12 @@ from typing import (
     Union,
 )
 
+import json
+
 from frozendict import frozendict
 from liquid import Environment
 from liquid.loaders import BaseLoader, PackageLoader
 from lxml.etree import QName
-from pyjson5 import encode_io
-from pyjson5 import loads as json_loads
 
 from fhir_converter.exceptions import RenderingError, fail
 from fhir_converter.filters import all_filters, register_filters
@@ -159,10 +159,11 @@ class BaseFhirRenderer(ABC):
         """
         fhir = self.render_to_fhir(template_name, data_in, encoding)
         try:
-            encode_io(
+            json.dump(
                 fhir,
-                fp=data_out,  # type: ignore
-                supply_bytes=False,
+                data_out,
+                ensure_ascii=False,
+                separators=(",", ":"),
             )
         except Exception as e:
             raise RenderingError("Failed to serialize FHIR", e)
@@ -227,7 +228,9 @@ class CcdaRenderer(BaseFhirRenderer):
     def _make_globals(self, globals: Optional[Mapping[str, Any]]) -> Mapping[str, Any]:
         template_globals = dict(globals or {})
         if "code_mapping" not in template_globals:
-            value_set = json_loads(read_text(self.env, filename="ValueSet/ValueSet.json"))
+            value_set = json.loads(
+                read_text(self.env, filename="ValueSet/ValueSet.json")
+            )
             template_globals["code_mapping"] = frozendict(value_set.get("Mapping", {}))
 
         self.render_narrative = template_globals.get("render_narrative", False)
@@ -391,11 +394,6 @@ def render_files_to_dir(
                 render_to_dir(render, file, to_file_dir, extension, encoding, onerror)
     except Exception as e:
         onerror(RenderingError(f"Failed to render {from_dir}", e))
-    finally:
-        if not flatten:
-            del_empty_dirs_quietly(to_dir)
-
-
 def render_to_dir(
     render: DataRenderer,
     from_file: Path,
