@@ -24,7 +24,7 @@ from liquid.filter import (
     with_context,
     with_environment,
 )
-from pyjson5 import dumps as json_dumps
+from json import dumps as json_dumps
 
 from fhir_converter.hl7 import (
     Hl7DtmPrecision,
@@ -111,7 +111,7 @@ def to_json_string(obj: Any) -> str:
     """Serialize the given object to json"""
     if is_undefined_none_or_blank(obj):
         return ""
-    return json_dumps(obj)
+    return json_dumps(obj, ensure_ascii=False, separators=(",", ":"))
 
 
 @liquid_filter

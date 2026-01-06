@@ -1,8 +1,8 @@
 from pathlib import Path
 from unittest import TestCase
 
+from json import JSONDecodeError
 from lxml import etree
-from pyjson5 import Json5EOF
 from pytest import raises
 
 from fhir_converter.parsers import ParseXmlOpts, parse_json, parse_xml
@@ -13,24 +13,24 @@ class ParseJsonTest(TestCase):
     simple_file = Path("tests/data/simple.json")
 
     def test_empty_text(self) -> None:
-        with raises(Json5EOF):
+        with raises(JSONDecodeError):
             parse_json("")
 
     def test_blank_text(self) -> None:
-        with raises(Json5EOF):
+        with raises(JSONDecodeError):
             parse_json(" ")
 
     def test_empty_bytes(self) -> None:
-        with raises(Json5EOF):
+        with raises(JSONDecodeError):
             parse_json(bytes())
 
     def test_empty_text_io(self) -> None:
-        with raises(Json5EOF):
+        with raises(JSONDecodeError):
             with self.empty_file.open() as json_in:
                 parse_json(json_in)
 
     def test_empty_binary_io(self) -> None:
-        with raises(Json5EOF):
+        with raises(JSONDecodeError):
             with self.empty_file.open("rb") as json_in:
                 parse_json(json_in)
 

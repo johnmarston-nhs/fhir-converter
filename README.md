@@ -91,7 +91,7 @@ $ pip install python-fhir-converter
 
 - [Documentation](https://chaseastewart.github.io/fhir-converter/): https://chaseastewart.github.io/fhir-converter/
 - [PyPi](https://pypi.org/project/python-fhir-converter/): https://pypi.org/project/python-fhir-converter/
-- [Source](https://github.com/chaseastewart/fhir-converter): https://github.com/chaseastewart/fhir-converter 
+- [Source](https://github.com/chaseastewart/fhir-converter): https://github.com/chaseastewart/fhir-converter
 - [Issues](https://github.com/chaseastewart/fhir-converter/issues): https://github.com/chaseastewart/fhir-converter/issues
 
 
@@ -167,7 +167,6 @@ Pampi                   max=0.013       min=0.012       avg=0.012
 
 - [FHIR-Converter](https://github.com/microsoft/FHIR-Converter)
 - [python-liquid](https://github.com/jg-rp/liquid)
-- [pyjson5](https://github.com/Kijewski/pyjson5)
 - [xmltodict](https://github.com/martinblech/xmltodict)
 - [isodate](https://github.com/gweis/isodate)
 <!--body-end-->

@@ -1,3 +1,5 @@
+import ast
+import json
 from functools import partial
 from sys import intern
 from typing import Any, Iterable, List, Mapping, Optional, Sequence, TextIO, Tuple, Type
@@ -34,8 +36,6 @@ from liquid.token import (
     Token,
 )
 from liquid.undefined import is_undefined
-from pyjson5 import encode_io
-from pyjson5 import loads as json_loads
 
 TAG_MERGE_DIFF = intern("mergeDiff")
 TAG_ENDMERGE_DIFF = intern("endmergeDiff")
@@ -99,12 +99,17 @@ class MergeDiffNode(Node):
             if self.block.render(context, buf):
                 val = buf.getvalue()
                 if val and not val.isspace():
-                    self.__merge(original, json_loads(val))
+                    # Use Python literal evaluation to support the
+                    # Python-style dict representation rendered by Liquid.
+                    self.__merge(original, ast.literal_eval(val))
 
-        encode_io(
-            original,
-            fp=buffer,  # type: ignore
-            supply_bytes=False,
+        value_to_dump: Any = {} if is_undefined(original) else original
+        buffer.write(
+            json.dumps(
+                value_to_dump,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
         )
         return True
 
